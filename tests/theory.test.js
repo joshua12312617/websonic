@@ -1,0 +1,88 @@
+/* Unit tests for the pure music-logic module (no DOM, no AudioContext). */
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const theory = require("../js/theory.js");
+
+test("midiToFrequency follows equal temperament", () => {
+  assert.ok(Math.abs(theory.midiToFrequency(69) - 440) < 1e-9); // A4
+  assert.ok(Math.abs(theory.midiToFrequency(81) - 880) < 1e-9); // A5, +1 octave
+  assert.ok(Math.abs(theory.midiToFrequency(57) - 220) < 1e-9); // A3, -1 octave
+  assert.ok(Math.abs(theory.midiToFrequency(60) - 261.6255653006) < 1e-6); // C4
+});
+
+test("noteNameToMidi maps names within an octave", () => {
+  assert.equal(theory.noteNameToMidi("C", 4), 60);
+  assert.equal(theory.noteNameToMidi("A", 4), 69);
+  assert.equal(theory.noteNameToMidi("F#", 3), 54);
+  assert.equal(theory.noteNameToMidi("H", 4), null);
+});
+
+test("keyToMidi maps the computer keyboard", () => {
+  assert.equal(theory.keyToMidi("a", 4), 60);   // C4
+  assert.equal(theory.keyToMidi("w", 4), 61);   // C#4
+  assert.equal(theory.keyToMidi("k", 4), 72);   // C5
+  assert.equal(theory.keyToMidi(";", 4), 76);   // E5
+  assert.equal(theory.keyToMidi("Z", 4), null); // octave shift, not a note
+  assert.equal(theory.keyToMidi("A", 3), 48);   // case-insensitive: C3
+});
+
+test("emptyPattern has the right shape and is all false", () => {
+  const pattern = theory.emptyPattern(16, 12);
+  assert.equal(pattern.length, 16);
+  assert.equal(pattern[0].length, 12);
+  assert.ok(pattern.every((row) => row.every((cell) => cell === false)));
+});
+
+test("patternFromCells sets only the given cells", () => {
+  const pattern = theory.patternFromCells([[0, 0], [15, 11]]);
+  assert.equal(pattern[0][0], true);
+  assert.equal(pattern[15][11], true);
+  assert.equal(pattern[1][0], false);
+  assert.equal(pattern[0][1], false);
+});
+
+test("serialize/parse round-trips a pattern", () => {
+  const pattern = theory.patternFromCells([[2, 3], [9, 7]]);
+  const restored = theory.parsePattern(theory.serializePattern(pattern));
+  assert.deepEqual(restored, pattern);
+});
+
+test("parsePattern rejects garbage and recovers gracefully", () => {
+  assert.equal(theory.parsePattern("not json"), null);
+  assert.equal(theory.parsePattern("42"), null);
+  assert.deepEqual(theory.parsePattern("{\"x\":1}"), null);
+  const clamped = theory.parsePattern("[[true]]", 16, 12); // too small
+  assert.equal(clamped[0][0], true);
+  assert.equal(clamped.length, 16);
+});
+
+test("preset patterns are well-formed and musical", () => {
+  Object.entries(theory.PATTERN_PRESETS).forEach(([name, pattern]) => {
+    assert.equal(pattern.length, 16, name);
+    pattern.forEach((row) => assert.equal(row.length, 12, name));
+    assert.ok(pattern.some((row) => row.some(Boolean)), name + " is not empty");
+  });
+  const pulse = theory.PATTERN_PRESETS.Pulse;
+  [0, 4, 8, 12].forEach((step) => assert.equal(pulse[step][0], true, "kick at " + step));
+});
+
+test("synth presets contain the keys the engine consumes", () => {
+  const required = ["waveform", "attack", "decay", "sustain", "release",
+                    "cutoff", "resonance", "delayTime", "delayFeedback", "delayMix"];
+  Object.entries(theory.SYNTH_PRESETS).forEach(([name, preset]) => {
+    required.forEach((key) => assert.ok(key in preset, name + " missing " + key));
+    assert.ok(theory.WAVEFORMS.includes(preset.waveform), name + " waveform");
+  });
+});
+
+test("randomPattern respects the grid size and density", () => {
+  let calls = 0;
+  const rng = () => { calls += 1; return 0.1; };
+  const pattern = theory.randomPattern(rng);
+  assert.equal(pattern.length, 16);
+  assert.equal(pattern[0].length, 12);
+  assert.ok(calls > 0);
+});

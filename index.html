@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <title>WebSonic — a browser synthesizer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="WebSonic home">
+      <span class="brand-dot" aria-hidden="true"></span>web<span>sonic</span>
+    </a>
+    <div class="topbar-right">
+      <span class="audio-state" id="audioState"><span class="state-dot"></span><span id="audioStateText">audio sleeping</span></span>
+      <span class="keyboard-tip">Keys A–; play the synth · Z/X octave · Space transport</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="Keyboard and oscilloscope">
+      <div class="scope-wrap">
+        <canvas id="scope" aria-label="Oscilloscope"></canvas>
+        <span class="scope-label">oscilloscope</span>
+      </div>
+      <div class="piano-toolbar">
+        <button class="octave-button" id="octaveDown" aria-label="Octave down">−</button>
+        <span class="octave-label" id="octaveLabel">C4</span>
+        <button class="octave-button" id="octaveUp" aria-label="Octave up">+</button>
+      </div>
+      <div class="piano" id="piano"></div>
+      <p class="hint-line">Click the keys or use your computer keyboard. <span class="accent">Z / X</span> shifts octaves, <span class="accent">Space</span> toggles the sequencer.</p>
+    </section>
+
+    <aside class="control-column" aria-label="Synth controls">
+      <div class="panel presets-panel">
+        <p class="eyebrow">SOUND PRESETS</p>
+        <div class="chip-row" id="presetChips"></div>
+      </div>
+
+      <div class="panel">
+        <p class="eyebrow">OSCILLATOR</p>
+        <div class="waveform-row" id="waveformSelect" role="radiogroup" aria-label="Waveform">
+          <button class="wave-button active" data-wave="sawtooth">Saw</button>
+          <button class="wave-button" data-wave="square">Square</button>
+          <button class="wave-button" data-wave="triangle">Tri</button>
+          <button class="wave-button" data-wave="sine">Sine</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="eyebrow">ENVELOPE · ADSR</p>
+        <div class="slider-grid" id="envelopeSliders"></div>
+      </div>
+
+      <div class="panel">
+        <p class="eyebrow">FILTER</p>
+        <div class="slider-grid" id="filterSliders"></div>
+      </div>
+
+      <div class="panel">
+        <p class="eyebrow">DELAY &amp; LEVEL</p>
+        <div class="slider-grid" id="fxSliders"></div>
+      </div>
+
+      <div class="panel transport-panel">
+        <p class="eyebrow">STEP SEQUENCER · <span id="bpmValue">112</span> BPM</p>
+        <div class="transport-row">
+          <button class="play-button" id="playButton" aria-label="Play or stop the sequencer">
+            <span id="playIcon">▶</span><span id="playText">Play pattern</span>
+          </button>
+          <button class="ghost-button" id="randomize" aria-label="Randomize pattern">Randomize</button>
+          <button class="ghost-button" id="clearPattern" aria-label="Clear pattern">Clear</button>
+        </div>
+        <input type="range" id="bpm" min="60" max="180" step="1" value="112" aria-label="Tempo in beats per minute">
+      </div>
+    </aside>
+  </main>
+
+  <section class="sequencer-section" aria-label="Pattern grid">
+    <div class="sequencer-heading">
+      <div>
+        <p class="eyebrow">PATTERN</p>
+        <h2>Sixteen steps, one octave</h2>
+      </div>
+      <div class="chip-row" id="patternChips"></div>
+    </div>
+    <div class="seq-grid" id="seqGrid" role="grid" aria-label="Step sequencer grid"></div>
+    <p class="hint-line seq-hint">Click cells to toggle notes. The sequencer loops automatically — the glowing column is the play head.</p>
+  </section>
+
+  <footer>
+    <span>WebSonic</span>
+    <span>Built with the Web Audio API — no libraries, no build step.</span>
+  </footer>
+
+  <script src="js/theory.js"></script>
+  <script src="js/audio-engine.js"></script>
+  <script src="js/sequencer.js"></script>
+  <script src="js/visualizer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
