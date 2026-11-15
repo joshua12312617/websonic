@@ -33,6 +33,8 @@ envelope, a resonant low-pass filter, and a feedback delay, then loop a
 
 ## Run it
 
+> **Try it live:** <https://joshua12312617.github.io/websonic/>
+
 Serve the folder with any static server (the app has no build step):
 
 ```sh
