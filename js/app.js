@@ -34,7 +34,7 @@
   function loadState() {
     const initial = {
       ...theory.SYNTH_PRESETS["Warm Pad"], sound: "Warm Pad", volume: 0.55,
-      bpm: 112, baseOctave: 4, pattern: copy(theory.PATTERN_PRESETS.Pulse)
+      bpm: 112, bars: 1, baseOctave: 4, pattern: copy(theory.PATTERN_PRESETS.Pulse)
     };
     try {
       const data = JSON.parse(localStorage.getItem(storageKey));
@@ -44,6 +44,7 @@
       }
       if (Number.isFinite(data.volume)) initial.volume = clamp(data.volume, 0, 1);
       if (Number.isFinite(data.bpm)) initial.bpm = clamp(Math.round(data.bpm), 60, 180);
+      if ([1, 2, 4].includes(data.bars)) initial.bars = data.bars;
       if (Number.isInteger(data.baseOctave)) initial.baseOctave = clamp(data.baseOctave, 2, 6);
       if (theory.WAVEFORMS.includes(data.waveform)) initial.waveform = data.waveform;
       if (sounds.includes(data.sound)) initial.sound = data.sound;
@@ -178,11 +179,15 @@
     input.ondblclick = () => editSound(key, theory.SYNTH_PRESETS[state.sound][key]);
     $(group).append(field);
   }
+  // Return pointer users to the piano shortcuts. Keep keyboard focus so
+  // the arrow keys can move through more than one option.
+  for (const select of document.querySelectorAll(".picker select")) {
+    select.addEventListener("change", () => {
+      if (!select.matches(":focus-visible")) select.blur();
+    });
+  }
   sounds.forEach(name => $("sounds").add(new Option(name, name)));
-  $("sounds").onchange = event => {
-    changeSound(event.target.value);
-    event.target.blur();
-  };
+  $("sounds").onchange = event => changeSound(event.target.value);
   $("prevSound").onclick = () => changeSound(sounds[(sounds.indexOf(state.sound) + sounds.length - 1) % sounds.length]);
   $("nextSound").onclick = () => changeSound(sounds[(sounds.indexOf(state.sound) + 1) % sounds.length]);
   $("resetSound").onclick = () => changeSound(state.sound);
@@ -277,6 +282,8 @@
   // The pattern is always stored as 16 columns, low pitch first. Display high
   // notes at the top, and split the view into two pages on narrow screens.
   const grid = $("seqGrid");
+  const progressions = $("progressions");
+  const presetNames = new Map();
   const columns = Array.from({ length: 16 }, () => []);
   const small = matchMedia("(max-width: 600px)");
   let page = 0;
@@ -329,6 +336,10 @@
       column[row + 1] = cell;
     });
   }
+  function showChord() {
+    const chords = theory.PROGRESSIONS[progressions.value];
+    $("currentChord").textContent = chords && lastStep >= 0 ? chords[Math.floor(lastStep / 4)] : "";
+  }
   function highlight(step) {
     if (lastStep >= 0) columns[lastStep].forEach(el => el.classList.remove("playing"));
     if (step >= 0) columns[step].forEach(el => el.classList.add("playing"));
@@ -336,23 +347,27 @@
       button.classList.toggle("current", +button.dataset.page === Math.floor(step / 8));
     }
     lastStep = step;
+    showChord();
     $("stepCount").textContent = step < 0 ? "16 steps" : "Step " + String(step + 1).padStart(2, "0") + " / 16";
   }
   function refreshPattern() {
     state.pattern.forEach((column, step) => column.forEach((on, row) => {
       cellAt(step, row).setAttribute("aria-pressed", on);
     }));
+    // Match the notes themselves so edits, history and saved loops stay in sync.
+    const name = presetNames.get(theory.serializePattern(state.pattern));
     for (const button of $("patternChips").children) {
-      const preset = theory.PATTERN_PRESETS[button.textContent];
-      button.setAttribute("aria-pressed", JSON.stringify(state.pattern) === JSON.stringify(preset));
+      button.setAttribute("aria-pressed", name === button.textContent);
     }
+    progressions.value = theory.PROGRESSIONS[name] ? name : "";
+    showChord();
     $("undo").disabled = !undo.length;
     $("redo").disabled = !redo.length;
     $("clearPattern").disabled = !hasNotes();
     $("gridHint").textContent = hasNotes() ? "Click, tap or drag to edit notes" : "Choose a pattern or draw notes to begin";
   }
   function changePattern(pattern) {
-    if (JSON.stringify(pattern) === JSON.stringify(state.pattern)) return;
+    if (theory.serializePattern(pattern) === theory.serializePattern(state.pattern)) return;
     undo.push(copy(state.pattern));
     if (undo.length > 64) undo.shift();
     redo.length = 0;
@@ -375,11 +390,25 @@
   $("clearPattern").onclick = () => changePattern(theory.emptyPattern());
   $("randomize").onclick = () => changePattern(theory.randomPattern());
   for (const [name, pattern] of Object.entries(theory.PATTERN_PRESETS)) {
+    presetNames.set(theory.serializePattern(pattern), name);
+    const chords = theory.PROGRESSIONS[name];
+    if (chords) {
+      progressions.add(new Option(name + " · " + chords.join(" – "), name));
+      continue;
+    }
     const button = document.createElement("button");
     button.textContent = name;
     button.onclick = () => changePattern(copy(pattern));
     $("patternChips").append(button);
   }
+  progressions.onchange = () => {
+    changePattern(copy(theory.PATTERN_PRESETS[progressions.value]));
+  };
+  $("bars").value = state.bars;
+  $("bars").onchange = event => {
+    state.bars = Number(event.target.value);
+    persist();
+  };
   function toggleCell(cell) {
     const step = +cell.dataset.step, row = +cell.dataset.row;
     focusCell(step, row);

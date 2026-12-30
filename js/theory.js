@@ -31,6 +31,22 @@
       waveform: "sine", attack: 0.005, decay: 0.3, sustain: 0.4, release: 0.3,
       cutoff: 600, resonance: 1.0, delayTime: 0.25, delayFeedback: 0.0, delayMix: 0.0,
     },
+    "Soft Keys": {
+      waveform: "triangle", attack: 0.01, decay: 0.48, sustain: 0.32, release: 0.38,
+      cutoff: 2400, resonance: 1.2, delayTime: 0.28, delayFeedback: 0.16, delayMix: 0.1,
+    },
+    "Jazz Organ": {
+      waveform: "square", attack: 0.015, decay: 0.08, sustain: 0.82, release: 0.12,
+      cutoff: 1050, resonance: 0.8, delayTime: 0.18, delayFeedback: 0, delayMix: 0,
+    },
+    "Glass Bell": {
+      waveform: "sine", attack: 0.005, decay: 0.85, sustain: 0.05, release: 0.78,
+      cutoff: 4600, resonance: 1, delayTime: 0.36, delayFeedback: 0.34, delayMix: 0.22,
+    },
+    "Synth Brass": {
+      waveform: "sawtooth", attack: 0.055, decay: 0.18, sustain: 0.65, release: 0.22,
+      cutoff: 1850, resonance: 3.2, delayTime: 0.15, delayFeedback: 0.12, delayMix: 0.08,
+    },
   };
 
   function midiToFrequency(midi) {
@@ -92,6 +108,39 @@
     ]),
   };
 
+  var PROGRESSIONS = {
+    Pop: ["C", "G", "Am", "F"],
+    "Minor Pop": ["Am", "F", "C", "G"],
+    "Doo-wop": ["C", "Am", "F", "G"],
+    Folk: ["G", "C", "D", "G"],
+    Country: ["D", "G", "D", "A"],
+    "Classic Rock": ["D", "C", "G", "D"],
+    "Minor Rock": ["Am", "G", "F", "G"],
+    Andalusian: ["Am", "G", "F", "E"],
+    "Royal Road": ["F", "G", "Em", "Am"],
+    Soul: ["Fmaj7", "Em7", "Dm7", "Cmaj7"],
+    "Jazz ii–V–I": ["Dm7", "G7", "Cmaj7", "Cmaj7"],
+    Turnaround: ["Cmaj7", "A7", "Dm7", "G7"],
+  };
+
+  // Strike each chord at the start of a four-step group. Fold the notes
+  // into the grid's single octave so every voice remains editable.
+  var intervals = {
+    "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10],
+    m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11],
+  };
+  Object.entries(PROGRESSIONS).forEach(function ([name, chords]) {
+    var pattern = emptyPattern();
+    chords.forEach(function (chord, index) {
+      var root = chord.match(/^[A-G]#?/)[0];
+      var row = NOTE_NAMES.indexOf(root);
+      intervals[chord.slice(root.length)].forEach(function (interval) {
+        pattern[index * 4][(row + interval) % 12] = true;
+      });
+    });
+    PATTERN_PRESETS[name] = pattern;
+  });
+
   function randomPattern(rng) {
     var random = rng || Math.random;
     var pattern = emptyPattern();
@@ -135,6 +184,7 @@
     WAVEFORMS: WAVEFORMS,
     SYNTH_PRESETS: SYNTH_PRESETS,
     PATTERN_PRESETS: PATTERN_PRESETS,
+    PROGRESSIONS: PROGRESSIONS,
     midiToFrequency: midiToFrequency,
     noteNameToMidi: noteNameToMidi,
     midiToNoteName: midiToNoteName,

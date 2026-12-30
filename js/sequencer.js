@@ -3,7 +3,8 @@
 (function (global) {
   "use strict";
 
-  const stepDuration = bpm => 60 / bpm / 4;
+  // Spread the same 16 steps over the chosen number of 4/4 bars.
+  const stepDuration = (bpm, bars = 1) => 60 / bpm * bars / 4;
   function playStep(engine, notes, octave, time, duration) {
     notes.forEach((active, row) => {
       if (!active) return;
@@ -44,7 +45,7 @@
     schedule() {
       if (!this.playing) return;
       const now = this.engine.ctx.currentTime;
-      const duration = stepDuration(this.state.bpm);
+      const duration = stepDuration(this.state.bpm, this.state.bars);
       // A stalled background tab must not fire a backlog of simultaneous notes.
       if (this.nextTime < now - 0.025) {
         const missed = Math.ceil((now - this.nextTime) / duration);

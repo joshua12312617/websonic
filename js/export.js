@@ -1,4 +1,4 @@
-/* Render one bar using the instrument's own signal chain. No mic or uploads. */
+/* Render one loop using the instrument's own signal chain. No mic or uploads. */
 (function (global) {
   "use strict";
 
@@ -31,16 +31,16 @@
     const Offline = global.OfflineAudioContext || global.webkitOfflineAudioContext;
     if (!Offline) throw new Error("Offline rendering is unavailable in this browser.");
     const rate = 44100;
-    const duration = global.stepDuration(state.bpm);
+    const duration = global.stepDuration(state.bpm, state.bars);
     const frames = Math.round(rate * duration * 16);
     // Let previous releases and delay feed into the first step of the loop.
-    const leadBars = Math.ceil(4 / (16 * duration));
-    const offset = leadBars * frames;
+    const leadLoops = Math.ceil(4 / (16 * duration));
+    const offset = leadLoops * frames;
     const ctx = new Offline(1, offset + frames, rate);
     const engine = new global.SynthEngine(state, undefined, ctx);
-    for (let bar = 0; bar <= leadBars; bar++) {
+    for (let loop = 0; loop <= leadLoops; loop++) {
       state.pattern.forEach((notes, step) => {
-        const time = (bar + step / 16) * frames / rate;
+        const time = (loop + step / 16) * frames / rate;
         global.playStep(engine, notes, state.baseOctave, time, duration);
       });
     }

@@ -43,12 +43,47 @@ def check_instrument(page, url):
     page.wait_for_selector(".seq-cell.playing")
     page.keyboard.press("Space")
     assert page.locator(".playing").count() == 0
+    check_export(page, 1)
+
+    page.select_option("#sounds", "Soft Keys")
+    page.select_option("#bars", "2")
+    page.select_option("#progressions", "Pop")
+    assert page.locator('#patternChips [aria-pressed="true"]').count() == 0
+    assert page.locator('.seq-cell[aria-pressed="true"]').count() == 12
+    page.keyboard.press("Space")
+    page.wait_for_function("document.querySelector('#currentChord').textContent === 'C'")
+    page.wait_for_function("document.querySelector('#currentChord').textContent === 'G'")
+    page.keyboard.press("Space")
+    assert page.text_content("#currentChord") == ""
+    check_export(page, 2)
+
+    page.select_option("#progressions", "Turnaround")
+    page.select_option("#bars", "4")
+    page.reload()
+    assert page.input_value("#sounds") == "Soft Keys"
+    assert page.input_value("#bars") == "4"
+    assert page.input_value("#progressions") == "Turnaround"
+    assert page.locator('.seq-cell[aria-pressed="true"]').count() == 16
+    check_export(page, 4)
+
+    page.focus("#progressions")
+    page.keyboard.press("Home")
+    page.keyboard.press("ArrowDown")
+    assert page.input_value("#progressions") == "Minor Pop"
+    page.keyboard.press("Tab")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")
+    assert page.input_value("#bars") == "1"
+
+
+def check_export(page, bars):
     with page.expect_download() as result:
         page.click("#export")
     with wave.open(str(result.value.path())) as audio:
-        assert audio.getframerate() == 44100 and audio.getnframes() == 88200
+        assert audio.getframerate() == 44100 and audio.getnframes() == 88200 * bars
         assert audio.getsampwidth() == 2 and audio.getnchannels() == 1
-        assert any(audio.readframes(88200))
+        for _ in range(4):
+            assert any(audio.readframes(audio.getnframes() // 4))
 
 
 def check_touch(page, url):
@@ -56,14 +91,26 @@ def check_touch(page, url):
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     page.tap('[data-midi="60"]')
     page.wait_for_selector("#scope:not(.preview)")
+    page.select_option("#progressions", "Minor Pop")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
     page.tap('[data-page="1"]')
     assert page.locator(".seq-cell:visible").count() == 96
     cell = page.locator('.seq-cell[data-step="15"][data-row="11"]')
     before = cell.get_attribute("aria-pressed")
     cell.tap()
     assert cell.get_attribute("aria-pressed") != before
+    assert page.input_value("#progressions") == ""
     page.tap("#undo")
     assert cell.get_attribute("aria-pressed") == before
+    assert page.input_value("#progressions") == "Minor Pop"
+    page.tap("#redo")
+    assert page.input_value("#progressions") == ""
+    page.select_option("#progressions", "Minor Pop")
+    assert cell.get_attribute("aria-pressed") == before
+    page.tap("#patternChips button:has-text('Pulse')")
+    assert page.input_value("#progressions") == ""
+    page.tap("#undo")
+    assert page.input_value("#progressions") == "Minor Pop"
     page.tap("#clearPattern")
     page.reload()
     assert page.locator('.seq-cell[aria-pressed="true"]').count() == 0
