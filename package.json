@@ -4,6 +4,6 @@
   "description": "A browser synthesizer and step sequencer built with the Web Audio API",
   "private": true,
   "scripts": {
-    "test": "node --test \"tests/**/*.test.js\""
+    "test": "node --test"
   }
 }

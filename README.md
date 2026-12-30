@@ -1,45 +1,51 @@
 # WebSonic
 
-[Open WebSonic](https://joshua12312617.github.io/websonic/) to play a polyphonic synthesizer, build a 16-step loop and watch its waveform on the oscilloscope. Everything runs in your browser using the Web Audio API and plain JavaScript.
+[Play WebSonic](https://joshua12312617.github.io/websonic/) to try a sound, build a 16-step loop and download it as a WAV file. The synthesizer runs entirely in your browser using the Web Audio API and plain JavaScript.
 
 [![JavaScript](https://img.shields.io/badge/javascript-ES6%2B-blue)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[![WebSonic playing C4 with the Warm Pad preset, showing the waveform, keyboard and synthesizer controls](docs/synth.png)](https://joshua12312617.github.io/websonic/)
+[![WebSonic playing C4 with Warm Pad, showing the oscilloscope, piano, sound controls and Pulse pattern](docs/synth.png)](https://joshua12312617.github.io/websonic/)
 
-## Try the instrument
+## Make your first loop
 
-1. Start with your device volume low. Click a piano key or hold `A` to play a note. Browsers require a user gesture to start audio.
-2. Try **Warm Pad** and **Pluck** on the same key. Listen for the difference in how quickly the sound starts and fades.
-3. Click a cell in the grid. Each column is one step in time, and each row is a pitch. You can turn on several cells in a single column.
-4. Choose **Play pattern**. The highlighted column moves through the loop. Change the tempo or toggle cells while it plays. Press `Space` to stop.
+1. Start with your device volume low. Hold **A** or touch the leftmost white key. At octave 4 the display should read **C4 · 261.6 Hz**. Slide across the keys or hold several at once to play a chord.
+2. Choose **Pulse** and press **Play**. The highlighted column follows the beat. Each column lasts a sixteenth note and each row represents one pitch. Switch to **Arpeggio** or **Drift** while the loop plays.
+3. Click or tap a cell to toggle a note. Drag from an empty cell to draw, or from a lit cell to erase. One **Undo** reverses the whole stroke. On narrow screens, use **Steps 1–8** and **Steps 9–16** to edit the two halves of the same bar.
+4. Switch from **Warm Pad** to **Pluck** and listen to how quickly each note starts and fades. Drag a dial up or down, hold **Shift** for finer adjustments, or double-click to restore its preset value.
+5. Choose **Export WAV**. The file contains one bar of the sequencer with your current sound, effects, tempo and volume. At 120 BPM that's two seconds. The export uses 44.1 kHz, 16-bit mono PCM and excludes live keyboard playing.
 
-**If the loop is silent**, check for lit cells. The grid is empty on first use. Click a cell or load a pattern preset, then start playback. If the keyboard works while the header still says **audio sleeping**, start and stop the sequencer to refresh the indicator. If you hear nothing, check the **Volume** slider and the tab's mute setting.
+New sessions start with **Warm Pad** and **Pulse**. Audio starts only after you interact with the instrument. The scope shows a labeled preview when idle and switches to the actual output when sound is playing.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| `A W S E D F T G Y H U J K O L P ;` | Play notes from low to high using the computer keyboard |
-| `Z` / `X` | Move the base octave down / up, from C2 to C6 |
-| `Space` | Start or stop the sequencer |
-| Piano key | Press and hold with a mouse or touch |
-| Grid cell | Toggle a note at one step |
-| Tempo | Set playback speed from 60 to 180 BPM |
-| Randomize / Clear | Replace the current pattern with a random or empty grid |
+| `A W S E D F T G Y H U J K O L P ;` | Play from C4 to E5 at the default octave |
+| `Z` / `X` | Move the base octave down or up, from C2 to C6 |
+| `Space` | Play or stop the pattern |
+| `Esc` | Stop the sequencer and release held notes, or close help |
+| Arrow keys, then `Enter` | Move through the focused grid and toggle the selected cell |
+| `Ctrl` or `⌘` + `Z` | Undo a pattern edit, including **Randomize** or **Clear** |
+| `Ctrl` or `⌘` + `Shift` + `Z` | Redo a pattern edit |
+| `?` | Open the shortcut guide |
+| BPM | Type a tempo from 60 to 180 or use the minus and plus buttons |
+| Speaker | Mute or restore live output without changing export volume |
 
 ## Shape the sound
 
-- **Waveform** selects sawtooth, square, triangle or sine.
-- **Attack, decay, sustain and release** control the volume over the lifetime of a note.
-- **Cutoff and resonance** change the low-pass filter. **Delay** adds repeating echoes.
-- Sound presets change the synth settings. Pattern presets replace the notes in the grid.
+- **Saw**, **Square**, **Tri** and **Sine** select the oscillator waveform.
+- **Attack** and **Decay** set how fast a note rises and falls to its **Sustain** level. **Release** controls the fade after you let go.
+- **Cutoff** removes higher frequencies. **Resonance** emphasizes frequencies near the cutoff.
+- **Delay** controls echo spacing, feedback and the amount mixed into the output.
 
-WebSonic saves settings and the current pattern in `localStorage`. Return using the same browser profile and site address. Loading a pattern or clearing the grid also updates the saved state.
+The browser saves the current pattern and settings in local storage when available. Return to the same address and browser profile to continue. Undo history lasts for the current page session. Switching to a hidden tab stops playback.
+
+**If the loop is silent**, try a piano key, check the speaker button and tab volume, and look for lit cells. A previously cleared grid stays empty until you add notes or choose a pattern. If the indicator still says **Enable audio**, click it and check your browser's sound permissions.
 
 ## Run locally
 
-Use any static server. With Git and Python 3 installed, run these commands and open <http://127.0.0.1:8000/>.
+With Git and Python 3 installed, run these commands and open <http://127.0.0.1:8000/>.
 
 ```sh
 git clone https://github.com/joshua12312617/websonic.git
@@ -47,19 +53,23 @@ cd websonic
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-No build or package installation is required. Stop the server with `Ctrl+C`.
+No build or package installation is required to play. Stop the server with `Ctrl+C`.
 
 ## How it works
 
-[app.js](js/app.js) handles input and saves state. [theory.js](js/theory.js) maps keys to pitches and validates patterns. The [sequencer](js/sequencer.js) schedules notes slightly ahead using the audio clock. The [audio engine](js/audio-engine.js) creates voices, applies effects and feeds the [oscilloscope](js/visualizer.js).
+[App controls](js/app.js) handle pointer and keyboard input, history and storage. [Music theory helpers](js/theory.js) map pitches and validate patterns. The [sequencer](js/sequencer.js) schedules notes against the audio clock and updates the playhead when each step is due. The [audio engine](js/audio-engine.js) creates one voice per strike and feeds the [oscilloscope](js/visualizer.js). The [WAV exporter](js/export.js) renders the same signal chain offline, allowing earlier echoes to carry into the first step.
 
-Run the [logic tests](tests/theory.test.js) with a recent Node.js release (tested with Node 24).
+## Tests
+
+Run `npm test` with a recent Node.js release (tested with Node 24). The [theory tests](tests/theory.test.js) and [audio tests](tests/audio.test.js) cover note mappings, pattern storage, envelope timing, overlapping voices, playback scheduling and WAV encoding.
+
+For an optional [browser check](tests/browser.py), run the following in a Python virtual environment. This starts a temporary local server, checks the pitch of every piano key, tests touch editing and verifies that a WAV download contains audio.
 
 ```sh
-node --test tests/theory.test.js
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser.py
 ```
-
-The tests cover frequency conversion, keyboard mappings, presets and pattern storage. To check the browser audio path, play a note and watch the oscilloscope, then start and stop the sequencer.
 
 ## License
 

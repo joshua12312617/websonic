@@ -86,3 +86,16 @@ test("randomPattern respects the grid size and density", () => {
   assert.equal(pattern[0].length, 12);
   assert.ok(calls > 0);
 });
+
+test("every piano key from C4 to E5 has a matching pitch label", () => {
+  const keys = Object.keys(theory.KEY_TO_SEMITONE);
+  assert.equal(keys.length, 17);
+  keys.forEach((key, offset) => {
+    assert.equal(theory.keyToMidi(key, 4), 60 + offset);
+    assert.equal(theory.keyHint(key), theory.NOTE_NAMES[offset % 12]);
+  });
+});
+
+test("randomizing never leaves an empty pattern", () => {
+  assert.ok(theory.randomPattern(() => 0.999).some(col => col.some(Boolean)));
+});

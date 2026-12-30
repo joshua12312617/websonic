@@ -3,102 +3,143 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d1117">
-  <title>WebSonic — a browser synthesizer</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="Play the WebSonic synthesizer, shape a sound, edit a 16-step pattern and export a WAV loop in your browser.">
+  <title>WebSonic — Browser synthesizer</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4a1.6 1.6 0 0 1 2.4-1.4l14 8a1.6 1.6 0 0 1 0 2.8l-14 8A1.6 1.6 0 0 1 5 20z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5.5 9h.1m4.2 0h.1m4.2 0h.1m4.2 0h.1M5.5 12h.1m4.2 0h.1m4.2 0h.1m4.2 0h.1M8 15.3h8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+    <symbol id="i-piano" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16m6-16v16"/><path stroke-width="3.6" d="M9 5v7m6-7v7"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 4h7v6H3zm11 0h7v6h-7zM3 14h7v6H3zm11 0h7v6h-7z"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6m-6-6h12q6 0 6 7"/></symbol>
+    <symbol id="i-random" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01m8 0h.01M12 12h.01M8 16h.01m8 0h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6m-6 0a8.3 8.3 0 1 1 1.5 7"/></symbol>
+  </svg>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="WebSonic home">
-      <span class="brand-dot" aria-hidden="true"></span>web<span>sonic</span>
-    </a>
-    <div class="topbar-right">
-      <span class="audio-state" id="audioState"><span class="state-dot"></span><span id="audioStateText">audio sleeping</span></span>
-      <span class="keyboard-tip">Keys A–; play the synth · Z/X octave · Space transport</span>
+    <div class="shell bar">
+      <h1><img src="icon.svg" width="34" height="34" alt="">WebSonic</h1>
+      <div class="transport">
+        <button id="playButton" class="primary" title="Play or stop pattern (Space)" aria-pressed="false">
+          <svg><use href="#i-play"/></svg><span id="playText">Play</span>
+        </button>
+        <div class="stepper tempo">
+          <button id="slower" aria-label="Decrease tempo">−</button>
+          <label><input type="number" id="bpm" min="60" max="180" step="1" aria-label="Tempo in beats per minute" inputmode="numeric"> BPM</label>
+          <button id="faster" aria-label="Increase tempo">+</button>
+        </div>
+      </div>
+      <div class="master">
+        <button id="mute" aria-label="Mute" title="Mute"><svg><use href="#i-volume"/></svg></button>
+        <input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Master volume">
+        <output id="volumeValue" for="volume"></output>
+      </div>
+      <div class="tools">
+        <button id="help" title="Keyboard shortcuts (?)" aria-label="Shortcuts and help"><svg><use href="#i-keys"/></svg></button>
+        <button id="export" aria-label="Export pattern as WAV"><svg><use href="#i-download"/></svg><span>Export WAV</span></button>
+      </div>
     </div>
   </header>
-
-  <main class="layout">
-    <section class="stage" aria-label="Keyboard and oscilloscope">
+  <main class="shell studio">
+    <section class="instrument panel" aria-label="Instrument">
       <div class="scope-wrap">
-        <canvas id="scope" aria-label="Oscilloscope"></canvas>
-        <span class="scope-label">oscilloscope</span>
+        <div class="scope-head">
+          <span class="micro">Oscilloscope</span>
+          <button id="audioState" title="Enable audio"><i></i><span id="audioStateText">Enable audio</span></button>
+        </div>
+        <canvas id="scope" aria-label="Waveform preview and live audio trace"></canvas>
+        <span id="signal"></span>
       </div>
-      <div class="piano-toolbar">
-        <button class="octave-button" id="octaveDown" aria-label="Octave down">−</button>
-        <span class="octave-label" id="octaveLabel">C4</span>
-        <button class="octave-button" id="octaveUp" aria-label="Octave up">+</button>
+      <div class="keys-area">
+        <div class="heading">
+          <h2><svg><use href="#i-piano"/></svg>Keyboard</h2>
+          <div class="octaves">
+            <span class="micro">Octave</span>
+            <div class="stepper">
+              <button id="octaveDown" title="Octave down (Z)" aria-label="Octave down">−</button>
+              <output id="octaveLabel" aria-label="Base octave"></output>
+              <button id="octaveUp" title="Octave up (X)" aria-label="Octave up">+</button>
+            </div>
+          </div>
+        </div>
+        <div id="piano" aria-label="Piano keys" role="group"></div>
       </div>
-      <div class="piano" id="piano"></div>
-      <p class="hint-line">Click the keys or use your computer keyboard. <span class="accent">Z / X</span> shifts octaves, <span class="accent">Space</span> toggles the sequencer.</p>
     </section>
-
-    <aside class="control-column" aria-label="Synth controls">
-      <div class="panel presets-panel">
-        <p class="eyebrow">SOUND PRESETS</p>
-        <div class="chip-row" id="presetChips"></div>
-      </div>
-
-      <div class="panel">
-        <p class="eyebrow">OSCILLATOR</p>
-        <div class="waveform-row" id="waveformSelect" role="radiogroup" aria-label="Waveform">
-          <button class="wave-button active" data-wave="sawtooth">Saw</button>
-          <button class="wave-button" data-wave="square">Square</button>
-          <button class="wave-button" data-wave="triangle">Tri</button>
-          <button class="wave-button" data-wave="sine">Sine</button>
+    <section class="design panel" aria-label="Sound design">
+      <div class="heading">
+        <h2><svg><use href="#i-sound"/></svg>Sound design</h2>
+        <div class="preset">
+          <button id="resetSound" aria-label="Reset sound" title="Restore this sound preset" hidden><svg><use href="#i-reset"/></svg></button>
+          <button id="prevSound" aria-label="Previous sound"><svg><use href="#i-left"/></svg></button>
+          <label><select id="sounds" aria-label="Sound preset"></select><svg><use href="#i-down"/></svg></label>
+          <button id="nextSound" aria-label="Next sound"><svg class="reverse"><use href="#i-left"/></svg></button>
         </div>
       </div>
-
-      <div class="panel">
-        <p class="eyebrow">ENVELOPE · ADSR</p>
-        <div class="slider-grid" id="envelopeSliders"></div>
+      <div id="waveformSelect" role="group" aria-label="Oscillator waveform">
+        <button data-wave="sawtooth"><svg viewBox="0 0 28 18"><path d="M2 15 14 3v12L26 3v12"/></svg>Saw</button>
+        <button data-wave="square"><svg viewBox="0 0 28 18"><path d="M2 15V3h12v12h12V3"/></svg>Square</button>
+        <button data-wave="triangle"><svg viewBox="0 0 28 18"><path d="m2 14 6-11 12 12 6-11"/></svg>Tri</button>
+        <button data-wave="sine"><svg viewBox="0 0 28 18"><path d="M2 9Q8-4 14 9T26 9"/></svg>Sine</button>
       </div>
-
-      <div class="panel">
-        <p class="eyebrow">FILTER</p>
-        <div class="slider-grid" id="filterSliders"></div>
+      <div class="bank envelope"><h3 class="micro">Envelope</h3><div class="dials" id="envelope"></div></div>
+      <div class="effects">
+        <div class="bank filter"><h3 class="micro">Filter</h3><div class="dials" id="filter"></div></div>
+        <div class="bank delay"><h3 class="micro">Delay</h3><div class="dials" id="delay"></div></div>
       </div>
-
-      <div class="panel">
-        <p class="eyebrow">DELAY &amp; LEVEL</p>
-        <div class="slider-grid" id="fxSliders"></div>
-      </div>
-
-      <div class="panel transport-panel">
-        <p class="eyebrow">STEP SEQUENCER · <span id="bpmValue">112</span> BPM</p>
-        <div class="transport-row">
-          <button class="play-button" id="playButton" aria-label="Play or stop the sequencer">
-            <span id="playIcon">▶</span><span id="playText">Play pattern</span>
-          </button>
-          <button class="ghost-button" id="randomize" aria-label="Randomize pattern">Randomize</button>
-          <button class="ghost-button" id="clearPattern" aria-label="Clear pattern">Clear</button>
+    </section>
+    <section class="sequence panel" aria-label="Step sequencer">
+      <div class="heading">
+        <h2><svg><use href="#i-grid"/></svg>Step sequencer</h2>
+        <div id="patternChips" role="group" aria-label="Pattern presets"></div>
+        <div class="actions">
+          <button id="undo" title="Undo pattern edit" aria-label="Undo pattern edit"><svg><use href="#i-undo"/></svg></button>
+          <button id="redo" title="Redo pattern edit" aria-label="Redo pattern edit"><svg class="reverse"><use href="#i-undo"/></svg></button>
+          <button id="randomize" aria-label="Randomize pattern" title="Randomize pattern"><svg><use href="#i-random"/></svg><span>Randomize</span></button>
+          <button id="clearPattern" aria-label="Clear pattern" title="Clear pattern"><svg><use href="#i-trash"/></svg><span>Clear</span></button>
         </div>
-        <input type="range" id="bpm" min="60" max="180" step="1" value="112" aria-label="Tempo in beats per minute">
       </div>
-    </aside>
+      <div class="pages" role="group" aria-label="Visible steps">
+        <button data-page="0" aria-pressed="true">Steps 1–8</button>
+        <button data-page="1" aria-pressed="false">Steps 9–16</button>
+      </div>
+      <div id="seqGrid" role="group" aria-label="Pattern editor. Navigate with arrows and toggle with Enter."></div>
+      <div class="grid-foot">
+        <span id="gridHint">Tap or drag to edit notes</span>
+        <span id="stepCount" class="micro">16 steps</span>
+      </div>
+    </section>
   </main>
-
-  <section class="sequencer-section" aria-label="Pattern grid">
-    <div class="sequencer-heading">
-      <div>
-        <p class="eyebrow">PATTERN</p>
-        <h2>Sixteen steps, one octave</h2>
-      </div>
-      <div class="chip-row" id="patternChips"></div>
-    </div>
-    <div class="seq-grid" id="seqGrid" role="grid" aria-label="Step sequencer grid"></div>
-    <p class="hint-line seq-hint">Click cells to toggle notes. The sequencer loops automatically — the glowing column is the play head.</p>
-  </section>
-
-  <footer>
-    <span>WebSonic</span>
-    <span>Built with the Web Audio API — no libraries, no build step.</span>
-  </footer>
-
-  <script src="js/theory.js"></script>
-  <script src="js/audio-engine.js"></script>
-  <script src="js/sequencer.js"></script>
-  <script src="js/visualizer.js"></script>
-  <script src="js/app.js"></script>
+  <dialog id="shortcuts" aria-labelledby="helpTitle">
+    <div class="heading"><h2 id="helpTitle">Playing WebSonic</h2><button id="closeHelp" aria-label="Close help">×</button></div>
+    <dl>
+      <dt>Play keys</dt><dd>A W S E D F T G Y H U J K O L P ;</dd>
+      <dt>Octave down / up</dt><dd>Z / X</dd>
+      <dt>Play or stop</dt><dd>Space</dd>
+      <dt>Stop all notes</dt><dd>Esc</dd>
+      <dt>Move in the grid</dt><dd>Arrow keys</dd>
+      <dt>Toggle a step</dt><dd>Enter</dd>
+      <dt>Undo / redo pattern</dt><dd>Ctrl/⌘ + Z / Ctrl/⌘ + Shift + Z</dd>
+    </dl>
+    <p>Drag a dial up or down, or use the arrow keys. Hold Shift to fine-tune. Double-click to reset.</p>
+    <p>Draw and erase notes across the grid. Export WAV saves one bar of the pattern with the current sound. Changes are saved in this browser when local storage is available.</p>
+  </dialog>
+  <div role="status" id="notice" hidden></div>
+  <script src="js/theory.js?v=2"></script>
+  <script src="js/audio-engine.js?v=2"></script>
+  <script src="js/sequencer.js?v=2"></script>
+  <script src="js/export.js?v=2"></script>
+  <script src="js/visualizer.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

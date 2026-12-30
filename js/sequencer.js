@@ -1,88 +1,76 @@
-/* WebSonic — a 16-step sequencer with lookahead scheduling.
- * The classic "tale of two clocks" pattern: a coarse JS timer schedules notes
- * slightly ahead of time onto the precise audio clock, so timing never
- * depends on the main thread's jitter. */
+/* Schedule sounds on the audio clock. Paint the playhead only when the
+ * corresponding note is due, never at the start of the lookahead window. */
 (function (global) {
   "use strict";
 
-  var STEPS = 16;
-  var LOOKAHEAD_SECONDS = 0.12;
-  var TICK_MS = 25;
-  var NOTE_FRACTION = 0.9; // gate length as a fraction of the step
-
-  function Sequencer(engine, options) {
-    this.engine = engine;
-    this.pattern = options.pattern;
-    this.bpm = options.bpm;
-    this.baseOctave = options.baseOctave;
-    this.onStep = options.onStep || function () {};
-    this.playing = false;
-    this.step = 0;
-    this.nextNoteTime = 0;
-    this.timer = null;
+  const stepDuration = bpm => 60 / bpm / 4;
+  function playStep(engine, notes, octave, time, duration) {
+    notes.forEach((active, row) => {
+      if (!active) return;
+      const midi = (octave + 1) * 12 + row;
+      engine.noteOn(global.WebSonicTheory.midiToFrequency(midi), time, time + duration * 0.9);
+    });
   }
 
-  Sequencer.prototype.toggle = function () {
-    if (this.playing) this.stop();
-    else this.start();
-    return this.playing;
-  };
-
-  Sequencer.prototype.start = function () {
-    if (this.playing) return;
-    this.engine.ensureContext();
-    this.playing = true;
-    this.step = 0;
-    this.nextNoteTime = this.engine.ctx.currentTime + 0.06;
-    var self = this;
-    this.timer = setInterval(function () { self._schedule(); }, TICK_MS);
-    this.onStep(this.step, true);
-  };
-
-  Sequencer.prototype.stop = function () {
-    this.playing = false;
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
-    this.engine.allNotesOff();
-    this.onStep(-1, false);
-  };
-
-  Sequencer.prototype._stepDuration = function () {
-    return 60 / this.bpm / 4; // 16th notes
-  };
-
-  Sequencer.prototype._schedule = function () {
-    while (this.nextNoteTime < this.engine.ctx.currentTime + LOOKAHEAD_SECONDS) {
-      this._playStep(this.step, this.nextNoteTime);
-      this.nextNoteTime += this._stepDuration();
-      this.step = (this.step + 1) % STEPS;
+  class Sequencer {
+    constructor(engine, state, onStep) {
+      this.engine = engine;
+      this.state = state;
+      this.onStep = onStep;
+      this.playing = false;
+      this.queue = [];
     }
-  };
 
-  Sequencer.prototype._playStep = function (step, time) {
-    var self = this;
-    var duration = this._stepDuration() * NOTE_FRACTION;
-    this.pattern[step].forEach(function (active, row) {
-      if (!active) return;
-      var frequency = global.WebSonicTheory.midiToFrequency(
-        (self.baseOctave + 1) * 12 + row
-      );
-      self.engine.noteOn(frequency, time, time + duration);
-    });
-    this.onStep(step, true);
-  };
+    start() {
+      if (this.playing) return;
+      const ctx = this.engine.ensureContext();
+      this.playing = true;
+      this.step = 0;
+      this.nextTime = ctx.currentTime + 0.025;
+      this.schedule();
+      this.timer = setInterval(() => this.schedule(), 20);
+      this.paint();
+    }
 
-  Sequencer.prototype.setBpm = function (bpm) {
-    this.bpm = bpm;
-  };
+    stop() {
+      this.playing = false;
+      clearInterval(this.timer);
+      global.cancelAnimationFrame(this.frame);
+      this.queue.length = 0;
+      this.engine.stopNotes(true);
+      this.onStep(-1);
+    }
 
-  Sequencer.prototype.setPattern = function (pattern) {
-    this.pattern = pattern;
-  };
+    schedule() {
+      if (!this.playing) return;
+      const now = this.engine.ctx.currentTime;
+      const duration = stepDuration(this.state.bpm);
+      // A stalled background tab must not fire a backlog of simultaneous notes.
+      if (this.nextTime < now - 0.025) {
+        const missed = Math.ceil((now - this.nextTime) / duration);
+        this.step = (this.step + missed) % 16;
+        this.nextTime += missed * duration;
+      }
+      while (this.nextTime < now + 0.075) {
+        playStep(this.engine, this.state.pattern[this.step], this.state.baseOctave, this.nextTime, duration);
+        this.queue.push({ step: this.step, time: this.nextTime });
+        this.nextTime += duration;
+        this.step = (this.step + 1) % 16;
+      }
+    }
 
-  Sequencer.prototype.setBaseOctave = function (octave) {
-    this.baseOctave = octave;
-  };
+    paint() {
+      if (!this.playing) return;
+      const now = this.engine.ctx.currentTime;
+      let due;
+      while (this.queue.length && this.queue[0].time <= now) due = this.queue.shift();
+      if (due) this.onStep(due.step);
+      this.frame = global.requestAnimationFrame(() => this.paint());
+    }
+  }
 
   global.Sequencer = Sequencer;
+  global.playStep = playStep;
+  global.stepDuration = stepDuration;
+  if (typeof module !== "undefined") module.exports = { Sequencer, playStep, stepDuration };
 })(typeof window !== "undefined" ? window : globalThis);

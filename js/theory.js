@@ -54,7 +54,7 @@
   }
 
   function keyHint(key) {
-    return NOTE_NAMES[KEY_TO_SEMITONE[String(key).toLowerCase()]] || "";
+    return NOTE_NAMES[KEY_TO_SEMITONE[String(key).toLowerCase()] % 12] || "";
   }
 
   /* ------------------------------------------------------------------ pattern */
@@ -101,6 +101,7 @@
         pattern[step][row] = random() < density / 12;
       }
     }
+    if (!pattern.some(column => column.some(Boolean))) pattern[0][0] = true;
     return pattern;
   }
 
