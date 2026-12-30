@@ -69,6 +69,28 @@ test("preset patterns are well-formed and musical", () => {
   [0, 4, 8, 12].forEach((step) => assert.equal(pulse[step][0], true, "kick at " + step));
 });
 
+test("each progression has four chord strikes and a unique, restorable grid", () => {
+  const patterns = Object.values(theory.PATTERN_PRESETS).map(theory.serializePattern);
+  assert.equal(new Set(patterns).size, patterns.length);
+  for (const [name, chords] of Object.entries(theory.PROGRESSIONS)) {
+    const pattern = theory.PATTERN_PRESETS[name];
+    assert.equal(chords.length, 4, name);
+    pattern.forEach((column, step) => {
+      const chord = chords[Math.floor(step / 4)];
+      const size = chord.endsWith("7") ? 4 : 3;
+      assert.equal(column.filter(Boolean).length, step % 4 === 0 ? size : 0, name + " step " + step);
+    });
+  }
+});
+
+test("pop triads and jazz sevenths use the right pitches within one octave", () => {
+  const pitches = name => theory.PATTERN_PRESETS[name]
+    .filter(column => column.some(Boolean))
+    .map(column => theory.NOTE_NAMES.filter((note, row) => column[row]).join(" "));
+  assert.deepEqual(pitches("Pop"), ["C E G", "D G B", "C E A", "C F A"]);
+  assert.deepEqual(pitches("Turnaround"), ["C E G B", "C# E G A", "C D F A", "D F G B"]);
+});
+
 test("synth presets contain the keys the engine consumes", () => {
   const required = ["waveform", "attack", "decay", "sustain", "release",
                     "cutoff", "resonance", "delayTime", "delayFeedback", "delayMix"];

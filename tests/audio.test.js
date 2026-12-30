@@ -74,6 +74,26 @@ test("stopping the sequencer cancels queued notes and leaves held piano keys alo
   assert.ok(hand.osc.stopTime < 0.2);
 });
 
+test("loop length spaces progression chords one, two or four beats apart", () => {
+  assert.equal(stepDuration(120), 0.125);
+  for (const bars of [1, 2, 4]) {
+    const engine = new SynthEngine({}, undefined, makeContext());
+    const state = { bpm: 120, bars, baseOctave: 4, pattern: theory.PATTERN_PRESETS.Pop };
+    const seq = new Sequencer(engine, state, () => {});
+    seq.playing = true;
+    seq.step = 0;
+    seq.nextTime = 0;
+    for (let step = 0; step < 16; step++) {
+      engine.ctx.currentTime = step * bars / 8;
+      seq.schedule();
+    }
+    const times = [...engine.voices].map(voice => voice.time);
+    assert.deepEqual(times, [0, 0.5, 1, 1.5].flatMap(beat => Array(3).fill(beat * bars)));
+    assert.equal(seq.nextTime, 2 * bars);
+    assert.equal(seq.step, 0);
+  }
+});
+
 test("a step uses the selected octave, with simultaneous attacks for a chord", () => {
   const events = [];
   const notes = theory.patternFromCells([[0, 0], [0, 9]])[0];
