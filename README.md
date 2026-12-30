@@ -5,6 +5,8 @@
 [![JavaScript](https://img.shields.io/badge/javascript-ES6%2B-blue)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+[![WebSonic playing C4 with the Warm Pad preset, showing the waveform, keyboard and synthesizer controls](docs/synth.png)](https://joshua12312617.github.io/websonic/)
+
 ## Try the instrument
 
 1. Start with your device volume low. Click a piano key or hold `A` to play a note. Browsers require a user gesture to start audio.
@@ -12,7 +14,7 @@
 3. Click a cell in the grid. Each column is one step in time, and each row is a pitch. You can turn on several cells in a single column.
 4. Choose **Play pattern**. The highlighted column moves through the loop. Change the tempo or toggle cells while it plays. Press `Space` to stop.
 
-**If the loop is silent**, check for lit cells. The grid is empty on first use. Click a cell or load a pattern preset, then start playback. If the status still reads **audio sleeping**, click a piano key or the play button and check the tab's mute setting.
+**If the loop is silent**, check for lit cells. The grid is empty on first use. Click a cell or load a pattern preset, then start playback. If the keyboard works while the header still says **audio sleeping**, start and stop the sequencer to refresh the indicator. If you hear nothing, check the **Volume** slider and the tab's mute setting.
 
 ## Controls
 
